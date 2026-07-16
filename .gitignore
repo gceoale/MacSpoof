@@ -1,0 +1,4 @@
+.build/
+.swiftpm/
+WiFiChanger.app/
+.DS_Store
