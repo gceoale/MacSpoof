@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var manager: WiFiManager
+    @EnvironmentObject private var location: LocationAuthorizer
 
     @State private var selection: ScannedNetwork.ID?
     @State private var password: String = ""
@@ -11,13 +12,45 @@ struct ContentView: View {
     }
 
     var body: some View {
-        HSplitView {
-            networkList
-                .frame(minWidth: 300)
-            identityPanel
-                .frame(minWidth: 380)
+        VStack(spacing: 0) {
+            if !location.isAuthorized {
+                locationBanner
+                Divider()
+            }
+            HSplitView {
+                networkList
+                    .frame(minWidth: 300)
+                identityPanel
+                    .frame(minWidth: 380)
+            }
         }
         .safeAreaInset(edge: .bottom) { statusBar }
+    }
+
+    // MARK: - Location
+
+    private var locationBanner: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "location.slash.fill")
+                .foregroundStyle(.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Location access needed to see network names")
+                    .font(.subheadline).fontWeight(.medium)
+                Text(location.explanation)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            if location.canPrompt {
+                Button("Allow") { location.request() }
+            } else {
+                Button("Open Settings") { location.openSettings() }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.12))
     }
 
     // MARK: - Networks

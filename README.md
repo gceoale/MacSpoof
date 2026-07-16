@@ -51,10 +51,32 @@ Multicast addresses (low bit of the first octet set) are rejected in the field v
 
 ## Permissions
 
-- **Location Services** is required for Wi-Fi scanning on macOS 14+. Without it, the scan returns zero networks rather than erroring. Grant it when prompted, or in System Settings › Privacy & Security › Location Services.
-- **Admin password** is prompted by macOS itself (via `osascript ... with administrator privileges`) for the `ifconfig` and `scutil` calls. The app never sees or stores the password. One prompt per Apply.
+### Location Services
 
-Because the bundle is ad-hoc signed, its code identity changes on every rebuild, so macOS re-asks for Location permission after `./build.sh`.
+Required for scanning on macOS 14+. Without it the scan returns zero networks instead of erroring, which is a confusing failure if you don't know to look for it.
+
+CoreWLAN needs the permission but never asks for it, so the app makes an explicit CoreLocation request on launch. That's what puts it in the Settings list: **an app only appears under Privacy & Security › Location Services after it has requested authorization at least once.** Launch the app first, then the switch exists.
+
+- **First launch:** a dialog appears, click Allow. Done.
+- **Missed or denied it:** the orange banner in the app has an **Open Settings** button, or go to System Settings › Privacy & Security › Location Services and switch on Wi-Fi Changer. Only `notDetermined` can re-prompt; once denied, the switch is the only way back.
+- **Not in the list at all:** the app hasn't successfully launched and requested yet. See Gatekeeper below.
+- **Global toggle:** Location Services itself must be on at the top of that same pane, or no per-app switch does anything.
+
+Because the bundle is ad-hoc signed, its code identity changes on **every** `./build.sh`, so macOS treats each rebuild as a different app and re-asks. Annoying but expected.
+
+### Gatekeeper
+
+Ad-hoc signed apps get quarantined. If it refuses to open, right click › Open, or:
+
+```sh
+xattr -dr com.apple.quarantine WiFiChanger.app
+```
+
+An app killed by Gatekeeper never requests location, which is the usual reason it's missing from the list.
+
+### Admin password
+
+Prompted by macOS itself (via `osascript ... with administrator privileges`) for the `ifconfig` and `scutil` calls. The app never sees or stores it. One prompt per Apply, since all privileged steps are batched into a single call.
 
 ## Notes
 
