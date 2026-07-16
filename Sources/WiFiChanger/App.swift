@@ -5,6 +5,8 @@ struct WiFiChangerApp: App {
     @StateObject private var manager = WiFiManager()
     @StateObject private var location = LocationAuthorizer()
     @StateObject private var deviceModel = DeviceModelAdvertiser()
+    // Seeded from notes; the live name is already spoofed so it can't be read back.
+    @StateObject private var profiles = ProfileStore(fallbackOriginalName: "Alina's Mac mini")
 
     var body: some Scene {
         Window("Wi-Fi Changer", id: "main") {
@@ -12,6 +14,7 @@ struct WiFiChangerApp: App {
                 .environmentObject(manager)
                 .environmentObject(location)
                 .environmentObject(deviceModel)
+                .environmentObject(profiles)
                 .frame(minWidth: 720, minHeight: 520)
                 .task {
                     manager.bootstrap()

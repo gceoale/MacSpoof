@@ -40,6 +40,13 @@ That gives a different MAC per SSID and survives reboots, but you don't choose t
 
 Old guides tell you to run `airport -z` to disassociate first. That binary was removed in macOS 14. This app uses CoreWLAN's `disassociate()` instead, which is the current equivalent and avoids power-cycling the interface (power-cycling is what usually reverts a spoofed MAC).
 
+## Profiles and restore
+
+- **Save current configuration** snapshots the live MAC, device name, and advertised model into a named profile. Applying it later re-sets all three in one click. Saved to `~/Library/Application Support/WiFiChanger/profiles.json`, so they survive quitting.
+- **Restore real info** sets the hardware MAC back, stops the model advertisement, and renames to the original device name. The hardware MAC is read from IOKit so it's always correct. The original *name* can't be recovered once the machine is renamed, so it's a saved, editable value (the "Restores to name" field), seeded to `Alina's Mac mini`. Fix it there if that's wrong.
+
+Applying a profile or restoring prompts once for admin (the MAC and name changes need it), same as a normal Apply.
+
 ## Device type on scanners
 
 Changes what network scanners (Fing, router client lists, other Apple devices) show as the *device type* — the "Mac mini" label and icon, not just the name.

@@ -4,10 +4,13 @@ struct ContentView: View {
     @EnvironmentObject private var manager: WiFiManager
     @EnvironmentObject private var location: LocationAuthorizer
     @EnvironmentObject private var deviceModel: DeviceModelAdvertiser
+    @EnvironmentObject private var profiles: ProfileStore
 
     @State private var selection: ScannedNetwork.ID?
     @State private var password: String = ""
     @State private var customModel: String = ""
+    @State private var showSaveSheet = false
+    @State private var newProfileName = ""
 
     private var selectedNetwork: ScannedNetwork? {
         manager.networks.first { $0.id == selection }
@@ -27,6 +30,47 @@ struct ContentView: View {
             }
         }
         .safeAreaInset(edge: .bottom) { statusBar }
+        .sheet(isPresented: $showSaveSheet) { saveSheet }
+    }
+
+    private var saveSheet: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Save current configuration").font(.headline)
+            Text("Snapshots what's live right now so you can re-apply it in one click.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Label("MAC \(manager.currentMAC)", systemImage: "number")
+                Label("Name \"\(SystemIdentity.currentDeviceName())\"", systemImage: "tag")
+                Label(deviceModel.advertisedModel.map { "Model \($0)" } ?? "Not advertising a model",
+                      systemImage: "dot.radiowaves.left.and.right")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+
+            TextField("Profile name", text: $newProfileName)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit(commitSave)
+
+            HStack {
+                Spacer()
+                Button("Cancel") { showSaveSheet = false }
+                    .keyboardShortcut(.cancelAction)
+                Button("Save") { commitSave() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(newProfileName.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        .padding(18)
+        .frame(width: 360)
+    }
+
+    private func commitSave() {
+        let name = newProfileName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        captureCurrent(named: name)
+        showSaveSheet = false
     }
 
     // MARK: - Location
@@ -152,6 +196,10 @@ struct ContentView: View {
 
                 deviceModelSection
 
+                Divider()
+
+                profilesSection
+
                 if selectedNetwork?.security != "Open", selection != nil {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Password").font(.subheadline).fontWeight(.medium)
@@ -179,6 +227,113 @@ struct ContentView: View {
             }
             .padding(16)
         }
+    }
+
+    private var profilesSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Profiles").font(.subheadline).fontWeight(.medium)
+
+            HStack(spacing: 6) {
+                Button {
+                    newProfileName = ""
+                    showSaveSheet = true
+                } label: {
+                    Label("Save current configuration", systemImage: "square.and.arrow.down")
+                        .frame(maxWidth: .infinity)
+                }
+                Button(role: .destructive) {
+                    Task { await restoreReal() }
+                } label: {
+                    Label("Restore real info", systemImage: "arrow.uturn.backward")
+                        .frame(maxWidth: .infinity)
+                }
+                .disabled(manager.isApplying)
+            }
+            .controlSize(.small)
+
+            if profiles.profiles.isEmpty {
+                Text("No saved profiles yet. \"Save current configuration\" snapshots the live MAC, device name, and advertised model.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(profiles.profiles) { profile in
+                    HStack(spacing: 8) {
+                        Image(systemName: "person.crop.square")
+                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(profile.name).font(.caption).fontWeight(.medium)
+                            Text(summary(of: profile))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Button("Apply") { Task { await apply(profile) } }
+                            .controlSize(.small)
+                            .disabled(manager.isApplying)
+                        Button {
+                            profiles.remove(profile)
+                        } label: {
+                            Image(systemName: "trash")
+                        }
+                        .controlSize(.small)
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(.secondary)
+                    }
+                    .padding(6)
+                    .background(.quaternary.opacity(0.3), in: RoundedRectangle(cornerRadius: 6))
+                }
+            }
+
+            HStack(spacing: 6) {
+                Text("Restores to name:").font(.caption2).foregroundStyle(.secondary)
+                TextField("Original device name", text: $profiles.originalDeviceName)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.small)
+                    .font(.caption)
+            }
+        }
+    }
+
+    private func summary(of profile: NetworkProfile) -> String {
+        var parts: [String] = []
+        if let mac = profile.mac { parts.append("MAC \(mac)") }
+        if let name = profile.deviceName { parts.append("\"\(name)\"") }
+        if let model = profile.advertisedModel { parts.append("as \(model)") }
+        return parts.isEmpty ? "no changes" : parts.joined(separator: " · ")
+    }
+
+    // MARK: - Profile actions
+
+    private func apply(_ profile: NetworkProfile) async {
+        if let mac = profile.mac { manager.desiredMAC = mac }
+        if let name = profile.deviceName { manager.desiredDeviceName = name }
+        await manager.apply(connectingTo: nil, password: "")
+        guard !manager.isError else { return }
+
+        if let model = profile.advertisedModel {
+            deviceModel.advertise(model: model, instanceName: profile.deviceName ?? manager.desiredDeviceName)
+        } else {
+            deviceModel.stop()
+        }
+    }
+
+    private func restoreReal() async {
+        manager.desiredMAC = manager.permanentMAC
+        manager.desiredDeviceName = profiles.originalDeviceName
+        deviceModel.stop()
+        await manager.apply(connectingTo: nil, password: "")
+    }
+
+    private func captureCurrent(named name: String) {
+        let profile = NetworkProfile(
+            name: name,
+            mac: manager.currentMAC == "—" ? nil : manager.currentMAC,
+            deviceName: SystemIdentity.currentDeviceName(),
+            advertisedModel: deviceModel.advertisedModel
+        )
+        profiles.add(profile)
     }
 
     private var deviceModelSection: some View {
