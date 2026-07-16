@@ -3,9 +3,11 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var manager: WiFiManager
     @EnvironmentObject private var location: LocationAuthorizer
+    @EnvironmentObject private var deviceModel: DeviceModelAdvertiser
 
     @State private var selection: ScannedNetwork.ID?
     @State private var password: String = ""
+    @State private var customModel: String = ""
 
     private var selectedNetwork: ScannedNetwork? {
         manager.networks.first { $0.id == selection }
@@ -146,6 +148,10 @@ struct ContentView: View {
                         .disabled(manager.desiredMAC == manager.permanentMAC)
                 }
 
+                Divider()
+
+                deviceModelSection
+
                 if selectedNetwork?.security != "Open", selection != nil {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Password").font(.subheadline).fontWeight(.medium)
@@ -172,6 +178,56 @@ struct ContentView: View {
                 .disabled(manager.isApplying || !macFieldValid)
             }
             .padding(16)
+        }
+    }
+
+    private var deviceModelSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Device type on scanners").font(.subheadline).fontWeight(.medium)
+                Spacer()
+                if deviceModel.isAdvertising {
+                    Label("Live", systemImage: "dot.radiowaves.left.and.right")
+                        .font(.caption)
+                        .foregroundStyle(.green)
+                }
+            }
+
+            Text("Broadcasts a Bonjour model so scanners (Fing, router pages) show a different device. Best with macOS Sharing off.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 6)], spacing: 6) {
+                ForEach(DeviceModelAdvertiser.presets) { preset in
+                    Button {
+                        deviceModel.advertise(model: preset.model, instanceName: manager.desiredDeviceName)
+                    } label: {
+                        Label(preset.label, systemImage: preset.symbol)
+                            .font(.caption)
+                            .frame(maxWidth: .infinity)
+                            .lineLimit(1)
+                    }
+                    .tint(deviceModel.advertisedModel == preset.model ? .accentColor : nil)
+                }
+            }
+            .controlSize(.small)
+
+            HStack(spacing: 6) {
+                TextField("Custom model id", text: $customModel)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(.caption, design: .monospaced))
+                Button("Set") {
+                    deviceModel.advertise(model: customModel, instanceName: manager.desiredDeviceName)
+                }
+                .disabled(customModel.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .controlSize(.small)
+
+            if deviceModel.isAdvertising {
+                Button("Stop advertising", role: .destructive) { deviceModel.stop() }
+                    .controlSize(.small)
+            }
         }
     }
 

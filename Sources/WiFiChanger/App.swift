@@ -4,12 +4,14 @@ import SwiftUI
 struct WiFiChangerApp: App {
     @StateObject private var manager = WiFiManager()
     @StateObject private var location = LocationAuthorizer()
+    @StateObject private var deviceModel = DeviceModelAdvertiser()
 
     var body: some Scene {
         Window("Wi-Fi Changer", id: "main") {
             ContentView()
                 .environmentObject(manager)
                 .environmentObject(location)
+                .environmentObject(deviceModel)
                 .frame(minWidth: 720, minHeight: 520)
                 .task {
                     manager.bootstrap()

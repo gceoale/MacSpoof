@@ -40,6 +40,18 @@ That gives a different MAC per SSID and survives reboots, but you don't choose t
 
 Old guides tell you to run `airport -z` to disassociate first. That binary was removed in macOS 14. This app uses CoreWLAN's `disassociate()` instead, which is the current equivalent and avoids power-cycling the interface (power-cycling is what usually reverts a spoofed MAC).
 
+## Device type on scanners
+
+Changes what network scanners (Fing, router client lists, other Apple devices) show as the *device type* — the "Mac mini" label and icon, not just the name.
+
+**How it works:** the app publishes a `_device-info._tcp` Bonjour record with a `model=` value you pick. That TXT record is exactly what scanners read to choose the device type and icon. Apple model identifiers (`iPhone16,1`, `AppleTV14,1`, ...) render as that specific device; arbitrary strings show as generic. Presets are provided plus a custom field. Runs in userspace, no root or password needed.
+
+**Honest limits:**
+- It works cleanly **only while macOS Sharing is off** (System Settings › General › Sharing). With Sharing on, the system publishes its own `model=Mac16,10` record for the same host and a scanner may see both. This machine currently has Sharing off, so the field is clear.
+- It does **not** rewrite the system's built-in advertisement. That comes from `hw.model` through IOKit and can't be changed without disabling SIP, which this app won't do. It publishes an additional record, not a replacement.
+- The DHCP fingerprint (option 55/60, used by Fingerbank-based tools) is still stock macOS and isn't spoofable through supported APIs. The dominant signal for most consumer scanners is the MAC OUI, which the MAC section already controls, so pairing a vendor OUI with a matching model is the convincing combo.
+- The record lives only while the app is running. Quit the app and it deregisters, same as the MAC resetting on reboot.
+
 ## Randomize options
 
 - **Random (Apple)** keeps your real `d4:63:c0` OUI and randomizes the last 3 octets. Looks like a normal Apple device in an OUI lookup.
