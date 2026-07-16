@@ -9,7 +9,7 @@ struct WiFiChangerApp: App {
     @StateObject private var profiles = ProfileStore(fallbackOriginalName: "Alina's Mac mini")
 
     var body: some Scene {
-        Window("Wi-Fi Changer", id: "main") {
+        Window("MacSpoof", id: "main") {
             ContentView()
                 .environmentObject(manager)
                 .environmentObject(location)

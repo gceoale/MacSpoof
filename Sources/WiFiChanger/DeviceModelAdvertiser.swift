@@ -67,7 +67,7 @@ final class DeviceModelAdvertiser: NSObject, ObservableObject {
     }
 }
 
-extension DeviceModelAdvertiser: NetServiceDelegate {
+extension DeviceModelAdvertiser: @preconcurrency NetServiceDelegate {
     func netServiceDidPublish(_ sender: NetService) {
         if let txt = sender.txtRecordData(),
            let modelData = NetService.dictionary(fromTXTRecord: txt)["model"],

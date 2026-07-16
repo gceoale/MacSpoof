@@ -5,13 +5,17 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>WiFiChanger</string>
+	<string>MacSpoof</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.gceoale.wifichanger</string>
+	<string>com.gceoale.macspoof</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Wi-Fi Changer</string>
+	<string>MacSpoof</string>
+	<key>CFBundleDisplayName</key>
+	<string>MacSpoof</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
