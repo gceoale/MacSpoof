@@ -16,38 +16,36 @@ struct NetworkProfile: Codable, Identifiable, Hashable {
 final class ProfileStore: ObservableObject {
     @Published var profiles: [NetworkProfile] = []
 
-    /// The device name to restore to. Not recoverable from a system that's
-    /// already been renamed, so it's persisted and user-editable.
-    @Published var originalDeviceName: String {
-        didSet { save() }
-    }
-
     private let fileURL: URL
 
-    init(fallbackOriginalName: String) {
+    init() {
         let support = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("WiFiChanger", isDirectory: true)
+            .appendingPathComponent("MacSpoof", isDirectory: true)
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
         fileURL = support.appendingPathComponent("profiles.json")
 
-        if let data = try? Data(contentsOf: fileURL),
-           let saved = try? JSONDecoder().decode(Stored.self, from: data) {
-            profiles = saved.profiles
-            originalDeviceName = saved.originalDeviceName
-        } else {
-            originalDeviceName = fallbackOriginalName
+        // Also read the legacy WiFiChanger location for a one-shot migration,
+        // so anyone who saved profiles under the old name doesn't lose them.
+        let legacy = FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("WiFiChanger/profiles.json")
+
+        for candidate in [fileURL, legacy] {
+            if let data = try? Data(contentsOf: candidate),
+               let decoded = try? JSONDecoder().decode(Stored.self, from: data) {
+                profiles = decoded.profiles
+                break
+            }
         }
     }
 
     private struct Stored: Codable {
         var profiles: [NetworkProfile]
-        var originalDeviceName: String
     }
 
     func save() {
-        let stored = Stored(profiles: profiles, originalDeviceName: originalDeviceName)
-        if let data = try? JSONEncoder().encode(stored) {
+        if let data = try? JSONEncoder().encode(Stored(profiles: profiles)) {
             try? data.write(to: fileURL)
         }
     }

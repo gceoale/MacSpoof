@@ -5,8 +5,7 @@ struct WiFiChangerApp: App {
     @StateObject private var manager = WiFiManager()
     @StateObject private var location = LocationAuthorizer()
     @StateObject private var deviceModel = DeviceModelAdvertiser()
-    // Seeded from notes; the live name is already spoofed so it can't be read back.
-    @StateObject private var profiles = ProfileStore(fallbackOriginalName: "Alina's Mac mini")
+    @StateObject private var profiles = ProfileStore()
 
     var body: some Scene {
         Window("MacSpoof", id: "main") {

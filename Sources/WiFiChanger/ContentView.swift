@@ -242,12 +242,13 @@ struct ContentView: View {
                         .frame(maxWidth: .infinity)
                 }
                 Button(role: .destructive) {
-                    Task { await restoreReal() }
+                    Task { await turnSpooferOff() }
                 } label: {
-                    Label("Restore real info", systemImage: "arrow.uturn.backward")
+                    Label("Turn spoofer off", systemImage: "power")
                         .frame(maxWidth: .infinity)
                 }
-                .disabled(manager.isApplying)
+                .disabled(manager.isApplying || !isSpoofing)
+                .help("Reverts MAC to hardware and stops advertising a model. Leaves device name alone.")
             }
             .controlSize(.small)
 
@@ -286,14 +287,14 @@ struct ContentView: View {
                 }
             }
 
-            HStack(spacing: 6) {
-                Text("Restores to name:").font(.caption2).foregroundStyle(.secondary)
-                TextField("Original device name", text: $profiles.originalDeviceName)
-                    .textFieldStyle(.roundedBorder)
-                    .controlSize(.small)
-                    .font(.caption)
-            }
         }
+    }
+
+    /// True when the app currently has *active* spoofs to turn off. The device
+    /// name is a persisted system setting, not an active spoof, so it doesn't
+    /// count here — the button would be misleading if renaming enabled it.
+    private var isSpoofing: Bool {
+        manager.isSpoofed || deviceModel.advertisedModel != nil
     }
 
     private func summary(of profile: NetworkProfile) -> String {
@@ -319,11 +320,14 @@ struct ContentView: View {
         }
     }
 
-    private func restoreReal() async {
-        manager.desiredMAC = manager.permanentMAC
-        manager.desiredDeviceName = profiles.originalDeviceName
+    private func turnSpooferOff() async {
         deviceModel.stop()
-        await manager.apply(connectingTo: nil, password: "")
+        // Only touch identity (and thus prompt for the admin password) if the
+        // MAC actually needs reverting; the model advertisement stops in-process.
+        if manager.isSpoofed {
+            manager.desiredMAC = manager.permanentMAC
+            await manager.apply(connectingTo: nil, password: "")
+        }
     }
 
     private func captureCurrent(named name: String) {

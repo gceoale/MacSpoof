@@ -44,10 +44,10 @@ Old guides tell you to run `airport -z` to disassociate first. That binary was r
 
 ## Profiles and restore
 
-- **Save current configuration** snapshots the live MAC, device name, and advertised model into a named profile. Applying it later re-sets all three in one click. Saved to `~/Library/Application Support/WiFiChanger/profiles.json`, so they survive quitting.
-- **Restore real info** sets the hardware MAC back, stops the model advertisement, and renames to the original device name. The hardware MAC is read from IOKit so it's always correct. The original *name* can't be recovered once the machine is renamed, so it's a saved, editable value (the "Restores to name" field), seeded to `Alina's Mac mini`. Fix it there if that's wrong.
+- **Save current configuration** snapshots the live MAC, device name, and advertised model into a named profile. Applying it later re-sets all three in one click. Saved to `~/Library/Application Support/MacSpoof/profiles.json`, so they survive quitting.
+- **Turn spoofer off** kills the *active* spoofs: reverts the MAC to the hardware address and stops the Bonjour model advertisement. It leaves the device name alone, because a renamed machine has no "real" name stored anywhere on disk. If you want a specific name back, save it as a profile and apply that. The button greys out when there's nothing to turn off.
 
-Applying a profile or restoring prompts once for admin (the MAC and name changes need it), same as a normal Apply.
+Applying a profile prompts once for admin (MAC + name changes need it). Turn-spoofer-off only prompts if the MAC actually needs reverting; stopping the model advertisement is in-process and free.
 
 ## Device type on scanners
 
